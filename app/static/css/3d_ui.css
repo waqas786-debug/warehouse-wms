@@ -1,0 +1,77 @@
+
+/* === MOLOGIX 3D SPATIAL UI ENGINE === */
+:root {
+  --mologix-3d-shadow: 0 14px 28px -8px rgba(15, 23, 42, 0.14), 0 6px 12px -4px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --mologix-3d-hover: 0 24px 44px -10px rgba(15, 23, 42, 0.22), 0 10px 20px -6px rgba(249, 115, 22, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+body {
+  background: radial-gradient(circle at top right, #eef2ff 0%, #f8fafc 45%, #e2e8f0 100%) !important;
+  perspective: 1400px;
+}
+
+/* 3D Elevated Cards & Panels */
+.card, .shadow-sm, .bg-white.rounded-3, .bg-white.rounded-4, .stat-card {
+  border: 1px solid rgba(255, 255, 255, 0.9) !important;
+  border-bottom: 3px solid #cbd5e1 !important;
+  border-radius: 18px !important;
+  box-shadow: var(--mologix-3d-shadow) !important;
+  transform-style: preserve-3d;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease !important;
+  background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%) !important;
+}
+
+.card:hover, .stat-card:hover {
+  transform: translateY(-6px) rotateX(2.5deg) rotateY(-2deg) !important;
+  box-shadow: var(--mologix-3d-hover) !important;
+}
+
+/* 3D Sidebar & Topbar */
+aside, .sidebar, nav.navbar {
+  box-shadow: 8px 0 30px rgba(15, 23, 42, 0.08) !important;
+  border-right: 1px solid rgba(226, 232, 240, 0.9) !important;
+}
+
+aside a, .sidebar a, .nav-link {
+  transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+  border-radius: 12px !important;
+}
+
+aside a:hover, .sidebar a:hover, .nav-link:hover {
+  transform: translateX(6px) translateZ(10px) !important;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* 3D Tactile Push Buttons */
+.btn {
+  border-radius: 12px !important;
+  font-weight: 600 !important;
+  box-shadow: 0 5px 0 rgba(15, 23, 42, 0.18), 0 8px 16px rgba(15, 23, 42, 0.12) !important;
+  transition: transform 0.14s ease, box-shadow 0.14s ease !important;
+}
+
+.btn:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 7px 0 rgba(15, 23, 42, 0.18), 0 12px 20px rgba(15, 23, 42, 0.16) !important;
+}
+
+.btn:active {
+  transform: translateY(3px) !important;
+  box-shadow: 0 2px 0 rgba(15, 23, 42, 0.2) !important;
+}
+
+/* 3D Table Rows */
+table tbody tr {
+  transition: transform 0.18s ease, box-shadow 0.18s ease !important;
+}
+table tbody tr:hover {
+  transform: scale(1.008) translateZ(8px);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
+  background-color: #ffffff !important;
+}
+
+/* 3D Inputs */
+.form-control, .form-select {
+  border-radius: 12px !important;
+  box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.06), 0 1px 0 #ffffff !important;
+}

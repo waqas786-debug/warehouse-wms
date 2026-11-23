@@ -50,12 +50,11 @@ def logout():
 
 @auth_bp.route('/register', methods=['POST'])
 def register():
+    from flask import request, flash, redirect, url_for, session
     from werkzeug.security import generate_password_hash
     from app.extensions import db
-    import app.models as models
+    from app.models import User, Role, Client
 
-    User = getattr(models, 'User')
-    Role = getattr(models, 'Role', None)
     full_name = request.form.get('full_name', '').strip()
     username = request.form.get('username', '').strip()
     email = request.form.get('email', '').strip()
@@ -69,29 +68,45 @@ def register():
         flash('Username already registered. Please Login.', 'warning')
         return redirect(url_for('auth.login'))
 
-    ucols = {c.name for c in User.__table__.columns}
-    ukw = {'username': username}
-    if 'email' in ucols: ukw['email'] = email or f"{username}@client.local"
-    if 'full_name' in ucols: ukw['full_name'] = full_name or username
-    if 'company_name' in ucols: ukw['company_name'] = full_name or username
-    if 'is_active' in ucols: ukw['is_active'] = True
+    user_email = email or f"{username}@client.local"
+    if User.query.filter_by(email=user_email).first():
+        flash('Email already registered. Please use another email or Login.', 'warning')
+        return redirect(url_for('auth.login', tab='register'))
 
-    client_role = None
-    if Role and 'role_id' in ucols:
-        client_role = Role.query.filter(Role.name.ilike('%client%')).first() or Role.query.order_by(Role.id.desc()).first()
-        if client_role: ukw['role_id'] = client_role.id
+    client_role = Role.query.filter(Role.name.ilike('%client%')).first() or Role.query.order_by(Role.id.desc()).first()
+    role_id = client_role.id if client_role else 1
 
-    user = User(**ukw)
-    if hasattr(user, 'set_password'): user.set_password(password)
-    elif 'password_hash' in ucols: user.password_hash = generate_password_hash(password)
-    elif 'password' in ucols: user.password = generate_password_hash(password)
+    user = User(
+        role_id=role_id,
+        username=username,
+        email=user_email,
+        password_hash=generate_password_hash(password),
+        is_active=True
+    )
+    if hasattr(user, 'set_password'):
+        user.set_password(password)
 
     db.session.add(user)
+    db.session.flush()
+
+    dealer_name = full_name or username
+    existing_client = Client.query.filter_by(email=user_email).first()
+    if not existing_client:
+        new_client = Client(
+            client_name=dealer_name,
+            company_name=dealer_name,
+            email=user_email,
+            phone='0300-0000000',
+            billing_address='Lahore, Pakistan'
+        )
+        db.session.add(new_client)
+
     db.session.commit()
 
     session['user_id'] = user.id
     session['username'] = user.username
     session['role'] = client_role.name if client_role else 'Client'
     session['role_name'] = client_role.name if client_role else 'Client'
-    flash(f'Account created! Welcome, {full_name or username}.', 'success')
+
+    flash(f'Account created! Welcome, {dealer_name}.', 'success')
     return redirect(url_for('portal.dashboard'))

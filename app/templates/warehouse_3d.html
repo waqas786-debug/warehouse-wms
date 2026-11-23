@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="p-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+      <h3 class="fw-bold mb-0">3D Warehouse Floor &amp; Live Rack Map</h3>
+      <small class="text-muted">Left-click + Drag to Rotate 360° &bull; Scroll to Zoom &bull; Click any Drum/Rack to Inspect</small>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+      <input type="text" id="search3d" class="form-control form-control-sm" placeholder="Search SKU or Oil..." style="width:200px;">
+      <button class="btn btn-sm btn-dark" onclick="resetCam()">Reset 3D View</button>
+      <span class="badge bg-success">In Stock</span>
+      <span class="badge bg-warning text-dark">Low Stock</span>
+      <span class="badge bg-danger">Critical</span>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-9">
+      <div id="wrap3d" style="height:540px; width:100%; background:#0b1120; border-radius:18px; overflow:hidden; position:relative; box-shadow:0 20px 40px rgba(0,0,0,0.25);">
+        <div id="status3d" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); color:#94a3b8;">Initializing 3D Engine...</div>
+      </div>
+    </div>
+    <div class="col-lg-3">
+      <div class="p-3 bg-white rounded-4 border shadow-sm h-100" id="inspector3d">
+        <h6 class="fw-bold border-bottom pb-2">3D Rack Inspector</h6>
+        <p class="text-muted small">Click any 3D oil drum stack on the warehouse floor to inspect live SKU quantity &amp; location.</p>
+        <div id="stats3d" class="small mt-3"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+let scene, camera, renderer, drums = [], selected = null;
+let theta = 0.65, phi = 0.95, radius = 22, isDragging = false, prevX = 0, prevY = 0;
+
+function updateCamera() {
+  camera.position.x = radius * Math.sin(phi) * Math.sin(theta);
+  camera.position.y = Math.max(3, radius * Math.cos(phi));
+  camera.position.z = radius * Math.sin(phi) * Math.cos(theta);
+  camera.lookAt(0, 1, 0);
+}
+
+function resetCam() {
+  theta = 0.65; phi = 0.95; radius = 22;
+  updateCamera();
+}
+
+function buildWarehouse(items) {
+  const wrap = document.getElementById("wrap3d");
+  document.getElementById("status3d").style.display = "none";
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b1120);
+  scene.fog = new THREE.Fog(0x0b1120, 28, 70);
+
+  camera = new THREE.PerspectiveCamera(46, wrap.clientWidth / wrap.clientHeight, 0.1, 200);
+  updateCamera();
+
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+  renderer.shadowMap.enabled = true;
+  wrap.appendChild(renderer.domElement);
+
+  // Lighting
+  scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.95);
+  sun.position.set(16, 28, 18);
+  sun.castShadow = true;
+  scene.add(sun);
+
+  // Floor + Grid
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(38, 30),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  const grid = new THREE.GridHelper(38, 19, 0x38bdf8, 0x1e293b);
+  grid.position.y = 0.02;
+  scene.add(grid);
+
+  // Render 3D Pallets, Steel Rack Posts & Oil Drums per SKU
+  items.forEach((item, idx) => {
+    const col = idx % 3;
+    const row = Math.floor(idx / 3);
+    const x = (col - 1) * 7.5;
+    const z = (row - 0.5) * 7.5;
+
+    // Wooden Pallet
+    const pallet = new THREE.Mesh(
+      new THREE.BoxGeometry(4.2, 0.3, 3.2),
+      new THREE.MeshStandardMaterial({ color: 0x92400e })
+    );
+    pallet.position.set(x, 0.15, z);
+    scene.add(pallet);
+
+    // 4 Steel Rack Pillars
+    const postGeo = new THREE.BoxGeometry(0.16, 4.2, 0.16);
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.7 });
+    [[-1.9, -1.4], [1.9, -1.4], [-1.9, 1.4], [1.9, 1.4]].forEach(([dx, dz]) => {
+      const post = new THREE.Mesh(postGeo, postMat);
+      post.position.set(x + dx, 2.1, z + dz);
+      scene.add(post);
+    });
+
+    // Color by status
+    let hex = 0x22c55e;
+    if (item.status === "LOW") hex = 0xf59e0b;
+    if (item.status === "CRITICAL") hex = 0xef4444;
+
+    const h = Math.min(3.4, Math.max(0.9, (item.qty / 150) * 2.5));
+    const drum = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.05, 1.05, h, 28),
+      new THREE.MeshStandardMaterial({ color: hex, metalness: 0.3, roughness: 0.35 })
+    );
+    drum.position.set(x, 0.3 + h / 2, z);
+    drum.castShadow = true;
+    drum.userData = item;
+    scene.add(drum);
+    drums.push(drum);
+  });
+
+  // Mouse Drag Rotate + Wheel Zoom + Click Raycast
+  const dom = renderer.domElement;
+  const raycaster = new THREE.Raycaster();
+  const mouse = new THREE.Vector2();
+  let downX = 0, downY = 0;
+
+  dom.addEventListener("pointerdown", e => {
+    isDragging = true;
+    downX = prevX = e.clientX;
+    downY = prevY = e.clientY;
+  });
+  window.addEventListener("pointerup", e => {
+    if (isDragging && Math.hypot(e.clientX - downX, e.clientY - downY) < 5) {
+      const r = dom.getBoundingClientRect();
+      mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(drums);
+      if (hits.length) showInfo(hits[0].object);
+    }
+    isDragging = false;
+  });
+  window.addEventListener("pointermove", e => {
+    if (!isDragging) return;
+    theta -= (e.clientX - prevX) * 0.008;
+    phi = Math.min(1.45, Math.max(0.25, phi - (e.clientY - prevY) * 0.008));
+    prevX = e.clientX;
+    prevY = e.clientY;
+    updateCamera();
+  });
+  dom.addEventListener("wheel", e => {
+    e.preventDefault();
+    radius = Math.min(40, Math.max(10, radius + e.deltaY * 0.015));
+    updateCamera();
+  }, { passive: false });
+
+  window.addEventListener("resize", () => {
+    camera.aspect = wrap.clientWidth / wrap.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+  });
+
+  (function loop() {
+    requestAnimationFrame(loop);
+    drums.forEach(d => { d.rotation.y += 0.003; });
+    renderer.render(scene, camera);
+  })();
+}
+
+function showInfo(mesh) {
+  if (selected) selected.material.emissive.setHex(0x000000);
+  selected = mesh;
+  mesh.material.emissive.setHex(0x2563eb);
+  const d = mesh.userData;
+  const cls = d.status === "HEALTHY" ? "bg-success" : (d.status === "LOW" ? "bg-warning text-dark" : "bg-danger");
+  document.getElementById("inspector3d").innerHTML = `
+    <span class="badge ${cls} mb-2">${d.status}</span>
+    <h5 class="fw-bold mb-1">${d.name}</h5>
+    <div class="text-muted small mb-3">SKU: <strong>${d.sku}</strong></div>
+    <div class="d-flex justify-content-between py-2 border-top"><span>Zone:</span><strong>${d.zone}</strong></div>
+    <div class="d-flex justify-content-between py-2 border-top"><span>Live Stock:</span><strong>${d.qty} ${d.unit}</strong></div>
+    <div class="d-flex justify-content-between py-2 border-top"><span>Reorder Level:</span><strong>${d.reorder} ${d.unit}</strong></div>
+  `;
+}
+
+document.getElementById("search3d").addEventListener("input", e => {
+  const q = e.target.value.toLowerCase().trim();
+  drums.forEach(m => {
+    const ok = q && (m.userData.name.toLowerCase().includes(q) || m.userData.sku.toLowerCase().includes(q));
+    m.material.emissive.setHex(ok ? 0x3b82f6 : 0x000000);
+    if (ok) showInfo(m);
+  });
+});
+
+fetch("/api/warehouse-3d")
+  .then(r => r.json())
+  .then(data => {
+    document.getElementById("stats3d").innerHTML = `
+      <div class="p-2 rounded bg-light mb-2">Total SKUs: <strong>${data.total_skus}</strong></div>
+    `;
+    buildWarehouse(data.items);
+  });
+</script>
+{% endblock %}

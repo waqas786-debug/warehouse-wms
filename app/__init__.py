@@ -19,6 +19,8 @@ def create_app(config_class=DevelopmentConfig):
     from app.routes.fleet import fleet_bp
     from app.routes.portal import portal_bp
 
+    from app.routes.warehouse_3d import warehouse_3d_bp
+    flask_app.register_blueprint(warehouse_3d_bp)
     flask_app.register_blueprint(auth_bp, url_prefix='/auth')
     flask_app.register_blueprint(inventory_bp, url_prefix='/inventory')
     flask_app.register_blueprint(inbound_bp, url_prefix='/inbound')
