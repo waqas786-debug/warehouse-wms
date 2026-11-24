@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid py-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+      <h4 class="fw-bold mb-0"><i class="bi bi-journal-bookmark-fill me-2 text-warning"></i>Customer &amp; Supplier Khata / Ledger</h4>
+      <small class="text-muted">Live dealer receivables (Udhaar), vasooli recovery, and supplier payables</small>
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-success fw-semibold" onclick="openLedgerModal('CUSTOMER', 'CREDIT')">+ Customer Vasooli (Recovery)</button>
+      <button class="btn btn-outline-dark fw-semibold" onclick="openLedgerModal('CUSTOMER', 'DEBIT')">+ Add Udhaar / Bill</button>
+      <button class="btn btn-warning text-dark fw-semibold" onclick="openLedgerModal('SUPPLIER', 'DEBIT')">+ Supplier Payment</button>
+    </div>
+  </div>
+
+  <!-- Summary KPIs -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-6">
+      <div class="card p-3">
+        <div class="small text-muted fw-semibold">Total Market Receivable (Customer Udhaar)</div>
+        <h3 class="fw-bold text-danger mb-0 mt-1">Rs. {{ "{:,.0f}".format(total_receivable) }}</h3>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card p-3">
+        <div class="small text-muted fw-semibold">Total Supplier Payable (Dena Hai)</div>
+        <h3 class="fw-bold text-primary mb-0 mt-1">Rs. {{ "{:,.0f}".format(total_payable) }}</h3>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <ul class="nav nav-pills mb-3 gap-2" id="khataTabs">
+    <li class="nav-item">
+      <button class="nav-link active fw-semibold" data-bs-toggle="pill" data-bs-target="#tabCustomers">Customer Khata ({{ cust_summary|length }})</button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link fw-semibold" data-bs-toggle="pill" data-bs-target="#tabSuppliers">Supplier Khata ({{ supp_summary|length }})</button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link fw-semibold" data-bs-toggle="pill" data-bs-target="#tabHistory">All Ledger Transactions ({{ entries|length }})</button>
+    </li>
+  </ul>
+
+  <div class="tab-content">
+    <!-- Customer Khata Table -->
+    <div class="tab-pane fade show active" id="tabCustomers">
+      <div class="card p-3">
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead class="table-light small">
+              <tr>
+                <th>Dealer / Customer Name</th>
+                <th>Phone</th>
+                <th class="text-end">Total Billing (Debit)</th>
+                <th class="text-end">Total Vasooli (Credit)</th>
+                <th class="text-end">Net Balance Due</th>
+                <th class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in cust_summary %}
+              <tr>
+                <td class="fw-bold">{{ c.name }}</td>
+                <td class="text-muted small">{{ c.phone }}</td>
+                <td class="text-end">Rs. {{ "{:,.0f}".format(c.debit) }}</td>
+                <td class="text-end text-success">Rs. {{ "{:,.0f}".format(c.credit) }}</td>
+                <td class="text-end fw-bold {% if c.balance > 0 %}text-danger{% else %}text-success{% endif %}">
+                  Rs. {{ "{:,.0f}".format(c.balance) }}
+                </td>
+                <td class="text-end">
+                  <button class="btn btn-sm btn-success py-0 px-2" onclick="openLedgerModal('CUSTOMER', 'CREDIT', {{ c.id }}, '{{ c.name }}')">Receive Cash</button>
+                  <button class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="printPartyStatement('CUSTOMER', {{ c.id }}, '{{ c.name }}')">Statement</button>
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="6" class="text-center text-muted py-4">No registered customers found.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Supplier Khata Table -->
+    <div class="tab-pane fade" id="tabSuppliers">
+      <div class="card p-3">
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead class="table-light small">
+              <tr>
+                <th>Supplier Name</th>
+                <th>Contact</th>
+                <th class="text-end">Purchases (Credit)</th>
+                <th class="text-end">Paid (Debit)</th>
+                <th class="text-end">Payable Balance</th>
+                <th class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in supp_summary %}
+              <tr>
+                <td class="fw-bold">{{ s.name }}</td>
+                <td class="text-muted small">{{ s.phone }}</td>
+                <td class="text-end">Rs. {{ "{:,.0f}".format(s.credit) }}</td>
+                <td class="text-end text-success">Rs. {{ "{:,.0f}".format(s.debit) }}</td>
+                <td class="text-end fw-bold text-primary">Rs. {{ "{:,.0f}".format(s.balance) }}</td>
+                <td class="text-end">
+                  <button class="btn btn-sm btn-warning text-dark py-0 px-2" onclick="openLedgerModal('SUPPLIER', 'DEBIT', {{ s.id }}, '{{ s.name }}')">Pay Supplier</button>
+                  <button class="btn btn-sm btn-outline-dark py-0 px-2" onclick="openLedgerModal('SUPPLIER', 'CREDIT', {{ s.id }}, '{{ s.name }}')">+ Purchase Bill</button>
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="6" class="text-center text-muted py-4">No suppliers found.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Ledger History -->
+    <div class="tab-pane fade" id="tabHistory">
+      <div class="card p-3">
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead class="table-light small">
+              <tr>
+                <th>Date</th>
+                <th>Account Type</th>
+                <th>Party Name</th>
+                <th>Entry</th>
+                <th>Mode / Ref</th>
+                <th>Description</th>
+                <th class="text-end">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerRowsBody">
+              {% for e in entries %}
+              <tr data-ptype="{{ e.party_type }}" data-pid="{{ e.party_id }}">
+                <td class="small text-muted">{{ e.created_at.strftime('%d-%b-%Y %H:%M') }}</td>
+                <td><span class="badge bg-secondary">{{ e.party_type }}</span></td>
+                <td class="fw-semibold">{{ e.party_name }}</td>
+                <td>
+                  {% if e.entry_type == 'DEBIT' %}
+                    <span class="badge bg-danger">DEBIT</span>
+                  {% else %}
+                    <span class="badge bg-success">CREDIT</span>
+                  {% endif %}
+                </td>
+                <td class="small">{{ e.payment_mode }} {{ e.reference }}</td>
+                <td class="small text-muted">{{ e.description }}</td>
+                <td class="text-end fw-bold">Rs. {{ "{:,.0f}".format(e.amount) }}</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="7" class="text-center text-muted py-4">No khata transactions recorded yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Ledger Entry Modal -->
+<div class="modal fade" id="ledgerModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-dark text-white py-2">
+        <h6 class="modal-title fw-bold" id="ledgerModalTitle">Record Khata Entry</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="mPartyType">
+        <input type="hidden" id="mEntryType">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Select Party</label>
+          <select id="mPartySelect" class="form-select"></select>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Amount (Rs.)</label>
+            <input type="number" id="mAmount" class="form-control" min="1" placeholder="e.g. 25000">
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Payment Mode</label>
+            <select id="mMode" class="form-select">
+              <option value="Cash">Cash</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="JazzCash / EasyPaisa">JazzCash / EasyPaisa</option>
+              <option value="Cheque">Cheque</option>
+              <option value="Credit Bill">Credit Bill</option>
+            </select>
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Reference / Slip No. (Optional)</label>
+          <input type="text" id="mRef" class="form-control" placeholder="e.g. INV-102 or Slip #45">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Notes / Description</label>
+          <input type="text" id="mDesc" class="form-control" placeholder="e.g. Cash vasooli received">
+        </div>
+      </div>
+      <div class="modal-footer py-2">
+        <button class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-sm btn-primary fw-bold" onclick="saveLedgerEntry()">Save Entry</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CUSTOMERS = {{ cust_summary|tojson }};
+const SUPPLIERS = {{ supp_summary|tojson }};
+
+function openLedgerModal(pType, eType, preId=null, preName="") {
+  document.getElementById("mPartyType").value = pType;
+  document.getElementById("mEntryType").value = eType;
+  document.getElementById("mAmount").value = "";
+  document.getElementById("mRef").value = "";
+  document.getElementById("mDesc").value = "";
+
+  let title = "Record Khata Entry";
+  if (pType === "CUSTOMER" && eType === "CREDIT") title = "Record Customer Vasooli (Cash/Bank Received)";
+  if (pType === "CUSTOMER" && eType === "DEBIT") title = "Add Customer Udhaar / Manual Bill";
+  if (pType === "SUPPLIER" && eType === "DEBIT") title = "Record Supplier Payment (Adaigi)";
+  if (pType === "SUPPLIER" && eType === "CREDIT") title = "Add Supplier Purchase Bill";
+  document.getElementById("ledgerModalTitle").innerText = title;
+
+  const list = pType === "CUSTOMER" ? CUSTOMERS : SUPPLIERS;
+  const sel = document.getElementById("mPartySelect");
+  sel.innerHTML = list.map(x => `<option value="${x.id}" data-name="${x.name}" ${preId == x.id ? 'selected' : ''}>${x.name} (Bal: Rs. ${Math.round(x.balance).toLocaleString()})</option>`).join("");
+
+  new bootstrap.Modal(document.getElementById("ledgerModal")).show();
+}
+
+async function saveLedgerEntry() {
+  const sel = document.getElementById("mPartySelect");
+  if (!sel.value) { alert("Please select a party."); return; }
+  const amt = parseFloat(document.getElementById("mAmount").value) || 0;
+  if (amt <= 0) { alert("Enter valid amount."); return; }
+
+  const res = await fetch("/khata/add", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      party_type: document.getElementById("mPartyType").value,
+      party_id: sel.value,
+      party_name: sel.options[sel.selectedIndex].dataset.name,
+      entry_type: document.getElementById("mEntryType").value,
+      amount: amt,
+      payment_mode: document.getElementById("mMode").value,
+      reference: document.getElementById("mRef").value,
+      description: document.getElementById("mDesc").value
+    })
+  });
+  const data = await res.json();
+  if (data.ok) {
+    location.reload();
+  } else {
+    alert("Error: " + data.error);
+  }
+}
+
+function printPartyStatement(pType, pId, pName) {
+  const rows = Array.from(document.querySelectorAll("#ledgerRowsBody tr"))
+    .filter(r => r.dataset.ptype === pType && r.dataset.pid == pId)
+    .map(r => r.outerHTML).join("");
+  const w = window.open("", "", "width=750,height=600");
+  w.document.write(`<html><head><title>Khata Statement - ${pName}</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"></head><body class="p-4">
+    <h4 class="fw-bold mb-0">MOLOGIX WMS - KHATA STATEMENT</h4>
+    <div class="mb-3 text-muted">Account: <strong>${pName}</strong> (${pType})</div>
+    <table class="table table-bordered table-sm small"><thead><tr><th>Date</th><th>Type</th><th>Name</th><th>Dr/Cr</th><th>Ref</th><th>Notes</th><th class="text-end">Amount</th></tr></thead><tbody>${rows || '<tr><td colspan="7">No transactions</td></tr>'}</tbody></table>
+  </body></html>`);
+  w.document.close();
+  w.print();
+}
+</script>
+{% endblock %}

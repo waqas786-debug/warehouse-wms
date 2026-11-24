@@ -20,6 +20,24 @@ def create_app(config_class=DevelopmentConfig):
     from app.routes.portal import portal_bp
 
     from app.routes.warehouse_3d import warehouse_3d_bp
+    from app.routes.ai_assistant import ai_bp
+    from app.routes.pos import pos_bp
+    from app.routes.khata import khata_bp
+    flask_app.register_blueprint(khata_bp)
+    try:
+        from app.extensions import csrf as _khata_csrf
+        _khata_csrf.exempt(khata_bp)
+    except Exception:
+        pass
+    flask_app.register_blueprint(pos_bp)
+    try:
+        from app.extensions import csrf as _pos_csrf
+        _pos_csrf.exempt(pos_bp)
+    except Exception:
+        pass
+    flask_app.register_blueprint(ai_bp)
+    from app.extensions import csrf as _csrf
+    _csrf.exempt(ai_bp)
     flask_app.register_blueprint(warehouse_3d_bp)
     flask_app.register_blueprint(auth_bp, url_prefix='/auth')
     flask_app.register_blueprint(inventory_bp, url_prefix='/inventory')
@@ -39,5 +57,12 @@ def create_app(config_class=DevelopmentConfig):
     def inject_brand():
         from app.branding import get_brand
         return {'brand': get_brand()}
+
+    
+    @flask_app.after_request
+    def mologix_live_sync(response):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        return response
 
     return flask_app

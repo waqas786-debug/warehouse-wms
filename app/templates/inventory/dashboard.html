@@ -34,7 +34,7 @@
                     <svg viewBox="0 0 100 100" style="width:125px;height:125px;">
                         <circle cx="50" cy="50" r="40" fill="none" stroke="#eef0f4" stroke-width="13"/>
                         {% for item in oil_dist %}<circle cx="50" cy="50" r="40" fill="none" stroke="{{ item.color }}" stroke-width="13" stroke-dasharray="{{ item.dash }}" stroke-dashoffset="{{ item.offset }}" transform="rotate(-90 50 50)"/>{% endfor %}
-                        <text x="50" y="49" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">{{ util_pct }}%</text>
+                        <text x="50" y="49" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">{{ "%.1f"|format(util_pct|float) }}%</text>
                         <text x="50" y="62" text-anchor="middle" font-size="8" fill="#6b7280">Utilized</text>
                     </svg>
                 </div>
@@ -42,7 +42,7 @@
                     {% for item in oil_dist %}
                     <div class="d-flex justify-content-between align-items-center mb-2 small">
                         <div class="d-flex align-items-center gap-2 text-truncate pe-2"><span style="width:8px;height:8px;border-radius:50%;background:{{ item.color }};flex-shrink:0;"></span><span class="text-secondary text-truncate">{{ item.name }} <small class="text-muted">({{ item.qty }} {{ item.uom }})</small></span></div>
-                        <span class="fw-bold">{{ item.pct }}%</span>
+                        <span class="fw-bold">{{ "%.1f"|format(item.pct|float) }}%</span>
                     </div>
                     {% endfor %}
                 </div>

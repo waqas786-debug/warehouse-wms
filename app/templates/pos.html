@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid py-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+      <h4 class="fw-bold mb-0"><i class="bi bi-receipt-cutoff me-2 text-warning"></i>POS Counter Billing Terminal</h4>
+      <small class="text-muted">Instant counter sales with automatic live warehouse stock deduction</small>
+    </div>
+    <div style="width:280px;">
+      <input type="text" id="posSearch" class="form-control" placeholder="Search SKU or Oil Name..." oninput="filterPosCards()">
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <!-- Left: Product Catalog Grid -->
+    <div class="col-lg-7">
+      <div class="row g-3" id="posCatalog">
+        {% for item in items %}
+        <div class="col-md-6 pos-item-col" data-search="{{ (item.name ~ ' ' ~ item.sku)|lower }}">
+          <div class="card p-3 h-100" style="cursor:pointer;" onclick='addToCart({{ item|tojson }})'>
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <span class="badge bg-dark">{{ item.sku }}</span>
+              {% if item.qty > 15 %}
+                <span class="badge bg-success">{{ item.qty }} {{ item.unit }}</span>
+              {% elif item.qty > 0 %}
+                <span class="badge bg-warning text-dark">Low: {{ item.qty }} {{ item.unit }}</span>
+              {% else %}
+                <span class="badge bg-danger">Out of Stock</span>
+              {% endif %}
+            </div>
+            <h6 class="fw-bold mb-1">{{ item.name }}</h6>
+            <div class="d-flex justify-content-between align-items-center mt-auto pt-2 border-top">
+              <span class="fw-bold text-primary">Rs. {{ "%.0f"|format(item.price) }}</span>
+              <span class="btn btn-sm btn-outline-dark py-0 px-2">+ Add</span>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Right: Live Counter Cart & Checkout -->
+    <div class="col-lg-5">
+      <div class="card p-3">
+        <h6 class="fw-bold border-bottom pb-2 mb-3">Current Sale Bill</h6>
+
+        <div class="row g-2 mb-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold mb-1">Customer / Dealer</label>
+            <select id="posClientSelect" class="form-select form-select-sm" onchange="syncCustomerName()">
+              <option value="">Walk-in Cash Customer</option>
+              {% for c in clients %}
+                <option value="{{ c.id }}" data-name="{{ c.client_name }}">{{ c.client_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold mb-1">Payment Mode</label>
+            <select id="posPayment" class="form-select form-select-sm">
+              <option value="Cash">Cash</option>
+              <option value="Bank / Online">Bank / JazzCash / EasyPaisa</option>
+              <option value="Credit / Khata">Credit / Udhaar</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-responsive" style="max-height:260px; overflow-y:auto;">
+          <table class="table table-sm align-middle mb-0">
+            <thead class="table-light small">
+              <tr>
+                <th>Item</th>
+                <th style="width:75px;">Qty</th>
+                <th style="width:90px;">Rate</th>
+                <th class="text-end">Total</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="posCartBody">
+              <tr><td colspan="5" class="text-center text-muted py-4 small">Click any product on the left to add to bill</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="border-top pt-3 mt-3">
+          <div class="d-flex justify-content-between small mb-1">
+            <span>Subtotal:</span>
+            <strong id="posSubtotal">Rs. 0</strong>
+          </div>
+          <div class="d-flex justify-content-between align-items-center small mb-2">
+            <span>Discount (Rs.):</span>
+            <input type="number" id="posDiscount" class="form-control form-control-sm text-end" value="0" min="0" style="width:110px;" oninput="renderCart()">
+          </div>
+          <div class="d-flex justify-content-between fs-5 fw-bold text-dark border-top pt-2 mb-3">
+            <span>Grand Total:</span>
+            <span class="text-success" id="posGrandTotal">Rs. 0</span>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button class="btn btn-outline-secondary w-25" onclick="clearCart()">Clear</button>
+            <button id="checkoutBtn" class="btn btn-warning fw-bold w-75 text-dark" onclick="completeSale()">
+              Complete Sale &amp; Receipt
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Receipt Modal -->
+<div class="modal fade" id="receiptModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-dark text-white py-2">
+        <h6 class="modal-title fw-bold">Sale Receipt Generated</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" onclick="location.reload()"></button>
+      </div>
+      <div class="modal-body" id="receiptPrintArea"></div>
+      <div class="modal-footer py-2">
+        <button class="btn btn-sm btn-secondary" data-bs-dismiss="modal" onclick="location.reload()">Done</button>
+        <button class="btn btn-sm btn-primary" onclick="printReceipt()">Print Receipt</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let cart = [];
+
+function filterPosCards() {
+  const q = document.getElementById("posSearch").value.toLowerCase().trim();
+  document.querySelectorAll(".pos-item-col").forEach(el => {
+    el.style.display = el.dataset.search.includes(q) ? "" : "none";
+  });
+}
+
+function addToCart(item) {
+  if (item.qty <= 0) {
+    alert(item.name + " is out of stock!");
+    return;
+  }
+  const existing = cart.find(x => x.id === item.id);
+  if (existing) {
+    if (existing.qty + 1 > item.qty) {
+      alert("Maximum available stock reached (" + item.qty + ")");
+      return;
+    }
+    existing.qty += 1;
+  } else {
+    cart.push({ id: item.id, sku: item.sku, name: item.name, max: item.qty, qty: 1, price: item.price });
+  }
+  renderCart();
+}
+
+function updateQty(idx, val) {
+  const n = parseInt(val) || 1;
+  if (n > cart[idx].max) {
+    alert("Only " + cart[idx].max + " available in warehouse.");
+    cart[idx].qty = cart[idx].max;
+  } else {
+    cart[idx].qty = Math.max(1, n);
+  }
+  renderCart();
+}
+
+function updatePrice(idx, val) {
+  cart[idx].price = Math.max(0, parseFloat(val) || 0);
+  renderCart();
+}
+
+function removeCart(idx) {
+  cart.splice(idx, 1);
+  renderCart();
+}
+
+function clearCart() {
+  cart = [];
+  renderCart();
+}
+
+function renderCart() {
+  const tbody = document.getElementById("posCartBody");
+  if (!cart.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4 small">Click any product on the left to add to bill</td></tr>';
+    document.getElementById("posSubtotal").innerText = "Rs. 0";
+    document.getElementById("posGrandTotal").innerText = "Rs. 0";
+    return;
+  }
+  let sub = 0;
+  tbody.innerHTML = cart.map((c, i) => {
+    const line = c.qty * c.price;
+    sub += line;
+    return `<tr>
+      <td><div class="fw-semibold small">${c.name}</div><div class="text-muted" style="font-size:11px;">${c.sku}</div></td>
+      <td><input type="number" class="form-control form-control-sm px-1" value="${c.qty}" min="1" max="${c.max}" onchange="updateQty(${i}, this.value)"></td>
+      <td><input type="number" class="form-control form-control-sm px-1" value="${c.price}" min="0" onchange="updatePrice(${i}, this.value)"></td>
+      <td class="text-end fw-bold small">Rs. ${line.toLocaleString()}</td>
+      <td class="text-end"><button class="btn btn-sm text-danger p-0" onclick="removeCart(${i})">&times;</button></td>
+    </tr>`;
+  }).join("");
+
+  const disc = Math.max(0, parseFloat(document.getElementById("posDiscount").value) || 0);
+  const grand = Math.max(0, sub - disc);
+  document.getElementById("posSubtotal").innerText = "Rs. " + sub.toLocaleString();
+  document.getElementById("posGrandTotal").innerText = "Rs. " + grand.toLocaleString();
+}
+
+async function completeSale() {
+  if (!cart.length) {
+    alert("Please add at least one item to bill.");
+    return;
+  }
+  const btn = document.getElementById("checkoutBtn");
+  btn.disabled = true;
+  btn.innerText = "Processing...";
+
+  const sel = document.getElementById("posClientSelect");
+  const clientId = sel.value || null;
+  const custName = sel.value ? sel.options[sel.selectedIndex].dataset.name : "Walk-in Cash Customer";
+  const payment = document.getElementById("posPayment").value;
+  const discount = parseFloat(document.getElementById("posDiscount").value) || 0;
+
+  try {
+    const res = await fetch("/pos/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        items: cart,
+        client_id: clientId,
+        customer_name: custName,
+        payment_method: payment,
+        discount: discount
+      })
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      alert("Error: " + data.error);
+      btn.disabled = false;
+      btn.innerText = "Complete Sale & Receipt";
+      return;
+    }
+
+    const rowsHtml = data.items.map(it =>
+      `<tr><td>${it.name}</td><td class="text-center">${it.qty}</td><td class="text-end">${it.rate}</td><td class="text-end">${it.total.toLocaleString()}</td></tr>`
+    ).join("");
+
+    document.getElementById("receiptPrintArea").innerHTML = `
+      <div class="text-center border-bottom pb-2 mb-2">
+        <h5 class="fw-bold mb-0">MOLOGIX WMS - POS RECEIPT</h5>
+        <small class="text-muted">${data.date}</small><br>
+        <span class="badge bg-dark mt-1">${data.invoice_no}</span>
+      </div>
+      <div class="small mb-2">
+        <div><strong>Customer:</strong> ${data.customer}</div>
+        <div><strong>Payment:</strong> ${data.payment_method}</div>
+      </div>
+      <table class="table table-sm small border-top">
+        <thead><tr><th>Item</th><th class="text-center">Qty</th><th class="text-end">Rate</th><th class="text-end">Total</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      <div class="border-top pt-2 small text-end">
+        <div>Subtotal: Rs. ${data.subtotal.toLocaleString()}</div>
+        <div>Discount: Rs. ${data.discount.toLocaleString()}</div>
+        <div class="fs-6 fw-bold">Grand Total: Rs. ${data.grand_total.toLocaleString()}</div>
+      </div>
+    `;
+    new bootstrap.Modal(document.getElementById("receiptModal")).show();
+  } catch (e) {
+    alert("Network error: " + e.message);
+    btn.disabled = false;
+    btn.innerText = "Complete Sale & Receipt";
+  }
+}
+
+function printReceipt() {
+  const content = document.getElementById("receiptPrintArea").innerHTML;
+  const w = window.open("", "", "width=420,height=600");
+  w.document.write("<html><head><title>POS Receipt</title><link rel='stylesheet' href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css'></head><body class='p-3'>" + content + "</body></html>");
+  w.document.close();
+  w.print();
+}
+</script>
+{% endblock %}
