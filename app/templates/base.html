@@ -81,14 +81,7 @@ body {
   --sidebar-bg: rgba(255, 255, 255, 0.92);
 }
 
-html.dark-glass {
-  --glass-bg: rgba(15, 29, 44, 0.72);
-  --glass-border: rgba(255, 255, 255, 0.12);
-  --app-bg: radial-gradient(circle at 15% 15%, #0f3d4c 0%, #0b192c 52%, #07111e 100%);
-  --text-main: #f1f5f9;
-  --text-muted: #94a3b8;
-  --sidebar-bg: rgba(10, 22, 36, 0.86);
-}
+
 
 html, body {
   font-size: 14.5px;
@@ -163,15 +156,9 @@ main > div:not(:first-child),
 }
 
 html.dark-glass .text-dark,
-html.dark-glass h1, html.dark-glass h2, html.dark-glass h3, html.dark-glass h4, html.dark-glass h5, html.dark-glass strong, html.dark-glass td {
-  color: #f8fafc !important;
-}
-html.dark-glass .text-muted { color: #94a3b8 !important; }
-html.dark-glass .form-control, html.dark-glass .form-select {
-  background: rgba(15, 23, 42, 0.65) !important;
-  color: #f8fafc !important;
-  border-color: rgba(255, 255, 255, 0.16) !important;
-}
+
+
+
 
 /* Smooth Pill Navigation & Tactile Buttons */
 .nav-link {
@@ -214,23 +201,7 @@ thead th {
   border-bottom: 2px solid var(--brand-primary) !important;
 }
 
-/* Floating Glass Mode Switcher Pill */
-#glass-mode-btn {
-  position: fixed;
-  top: 14px;
-  right: 260px;
-  z-index: 1050;
-  border-radius: 999px;
-  padding: 6px 14px;
-  font-size: 12.5px;
-  font-weight: 600;
-  border: 1px solid var(--glass-border);
-  background: var(--glass-bg);
-  color: var(--text-main);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
-  cursor: pointer;
-}
+
 </style>
 </head>
 
@@ -400,27 +371,8 @@ async function sendAiMsg() {
 }
 </script>
 <script id="mologix-theme-switcher">
-(function() {
-  if (localStorage.getItem("wms_glass_mode") === "dark") {
-    document.documentElement.classList.add("dark-glass");
-  }
-  document.addEventListener("DOMContentLoaded", function() {
-    const btn = document.createElement("button");
-    btn.id = "glass-mode-btn";
-    const syncLabel = () => {
-      btn.innerHTML = document.documentElement.classList.contains("dark-glass")
-        ? "☀️ Light Glass"
-        : "🌙 Dark Glass V2";
-    };
-    syncLabel();
-    btn.onclick = function() {
-      document.documentElement.classList.toggle("dark-glass");
-      localStorage.setItem("wms_glass_mode", document.documentElement.classList.contains("dark-glass") ? "dark" : "light");
-      syncLabel();
-    };
-    document.body.appendChild(btn);
-  });
-})();
+document.documentElement.classList.remove("dark-glass");
+localStorage.removeItem("wms_glass_mode");
 </script>
 </body>
 
