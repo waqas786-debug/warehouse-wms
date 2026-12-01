@@ -1,33 +1,74 @@
-import os, json
+import json, os
 
-BRAND_FILE = os.path.join(os.path.dirname(__file__), 'brand_settings.json')
+BRAND_FILE = os.path.join("instance", "brand_config.json")
 
 DEFAULT_BRAND = {
-    "company_name": "MOLOGIX",
-    "company_tagline": "WMS",
-    "warehouse_address": "Plot 42-B, Sundar Industrial Estate, Lahore",
-    "phone": "+92-42-35290000",
-    "ntn": "7845120-9",
-    "strn": "32-77-8761-442-19",
-    "logo_url": "",
-    "invoice_footer": "Thank you for your business. Subject to Lahore jurisdiction. System generated GST invoice."
+    # Identity & Visuals
+    "company_name": "MOLOGIX WMS",
+    "industry_type": "General & Multi-Trade Warehouse",
+    "tagline": "Real-Time Warehouse Operations & Live Inventory Analytics",
+    "primary_color": "#ea580c",
+    "secondary_color": "#0f172a",
+    "logo_icon": "bi-box-seam-fill",
+    "logo_bg": "linear-gradient(135deg, #ea580c, #0f172a)",
+    "custom_logo_url": "",
+
+    # Inventory & Packaging Terminology
+    "item_term": "Catalog SKUs",
+    "unit_label": "Units",
+    "bulk_unit_label": "Cartons / Drums",
+    "batch_term": "Batch / Lot #",
+
+    # Warehouse Structure Terminology
+    "facility_term": "Warehouses",
+    "zone_term": "Storage Zones",
+    "bin_term": "Bins / Racks",
+
+    # Trading Parties & Operations
+    "client_term": "Customer / Dealer",
+    "supplier_term": "Supplier / Vendor",
+    "inbound_term": "Inbound (PO/GRN)",
+    "outbound_term": "Outbound Dispatch",
+
+    # Fleet & Logistics Terminology
+    "vehicle_term": "Delivery Vehicle",
+    "pod_term": "Proof of Delivery (POD)",
+
+    # Currency, Tax & Accounting (Khata)
+    "currency_symbol": "Rs.",
+    "ledger_term": "Khata & Ledger",
+    "tax_label": "Tax NTN / STRN",
+    "support_phone": "+92-300-0000000",
+    "receipt_footer": "Thank you for your business!"
 }
 
 def get_brand():
+    merged = dict(DEFAULT_BRAND)
     if os.path.exists(BRAND_FILE):
         try:
-            with open(BRAND_FILE, 'r', encoding='utf-8') as f:
+            with open(BRAND_FILE, "r", encoding="utf-8") as f:
                 data = json.load(f)
-                merged = DEFAULT_BRAND.copy()
-                merged.update({k: v for k, v in data.items() if v is not None})
-                return merged
+                for k, v in data.items():
+                    if isinstance(v, str) and (v.strip() or k == "custom_logo_url"):
+                        merged[k] = v.strip()
         except Exception:
             pass
-    return DEFAULT_BRAND.copy()
+    p = merged.get("primary_color", "#ea580c")
+    s = merged.get("secondary_color", "#0f172a")
+    merged["logo_bg"] = f"linear-gradient(135deg, {p}, {s})"
+    return merged
 
 def save_brand(data):
-    cur = get_brand()
-    cur.update(data)
-    with open(BRAND_FILE, 'w', encoding='utf-8') as f:
-        json.dump(cur, f, indent=2)
-    return cur
+    os.makedirs("instance", exist_ok=True)
+    current = get_brand()
+    for k in DEFAULT_BRAND.keys():
+        if k in data and isinstance(data[k], str):
+            val = data[k].strip()
+            if val or k == "custom_logo_url":
+                current[k] = val
+    p = current.get("primary_color", "#ea580c")
+    s = current.get("secondary_color", "#0f172a")
+    current["logo_bg"] = f"linear-gradient(135deg, {p}, {s})"
+    with open(BRAND_FILE, "w", encoding="utf-8") as f:
+        json.dump(current, f, indent=2)
+    return current

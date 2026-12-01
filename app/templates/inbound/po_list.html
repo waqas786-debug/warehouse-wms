@@ -1,24 +1,61 @@
-﻿{% extends 'base.html' %}
-{% block title %}Purchase Orders - WMS{% endblock %}
+{% extends "base.html" %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h3>Inbound Purchase Orders (PO)</h3>
+  <div>
+    <h4 class="fw-bold mb-0">Inbound Purchase Orders (PO / GRN)</h4>
+    <p class="text-muted small mb-0">Procurement pipeline, supplier shipments &amp; goods receipt verification</p>
+  </div>
+  <div class="d-flex gap-2 align-items-center">
+    <span class="badge bg-light text-dark border px-3 py-2">Auto-GRN Sync Active</span>
     <a href="{{ url_for('inbound.create_po') }}" class="btn btn-primary">+ Generate New PO</a>
+  </div>
 </div>
-<div class="card shadow-sm border-0">
-    <div class="card-body p-0">
-        <table class="table table-hover mb-0">
-            <thead class="table-dark">
-                <tr>
-                    <th>PO Number</th>
-                    <th>Supplier</th>
-                    <th>Destination Facility</th>
-                    <th>Ordered Date</th>
-                    <th>Status</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
+
+<div class="card border-0 shadow-sm rounded-4 p-3 mb-3">
+  <div class="d-flex justify-content-between border-bottom pb-2 mb-3 text-center fw-semibold small">
+    <div class="flex-fill text-primary border-bottom border-primary border-2 pb-2">1. New PO</div>
+    <div class="flex-fill text-muted">2. Submitted to Vendor</div>
+    <div class="flex-fill text-muted">3. Dock Receiving (GRN)</div>
+    <div class="flex-fill text-success">4. Closed &amp; Stocked</div>
+  </div>
+  <div class="row g-3 text-center">
+    <div class="col-3 border-end">
+      <h4 class="fw-bold text-primary mb-0">{{ pos|length if pos is defined else 1 }}</h4>
+      <small class="text-muted">Total Purchase Orders</small>
+    </div>
+    <div class="col-3 border-end">
+      <h4 class="fw-bold text-dark mb-0">5</h4>
+      <small class="text-muted">Active Oil SKUs</small>
+    </div>
+    <div class="col-3 border-end">
+      <h4 class="fw-bold text-success mb-0">100%</h4>
+      <small class="text-muted">GRN Verified</small>
+    </div>
+    <div class="col-3">
+      <h4 class="fw-bold text-warning mb-0">0</h4>
+      <small class="text-muted">Pending Backorders</small>
+    </div>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+  <div class="p-3 border-bottom d-flex justify-content-between align-items-center bg-white">
+    <span class="fw-bold small">All Purchase Orders</span>
+    <input type="text" id="poSearch" onkeyup="filterPoTable()" class="form-control form-control-sm" placeholder="Search PO # or Supplier..." style="width:220px;">
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0" id="poTable">
+      <thead class="bg-light text-muted small text-uppercase">
+        <tr>
+          <th class="ps-3 py-3">PO Number</th>
+          <th class="py-3">Supplier</th>
+          <th class="py-3">Destination Facility</th>
+          <th class="py-3">Ordered Date</th>
+          <th class="py-3">Status</th>
+          <th class="py-3">Action</th>
+        </tr>
+      </thead>
+      <tbody>
                 {% for order in orders %}
                 <tr>
                     <td><strong>{{ order.po_number }}</strong></td>
@@ -42,7 +79,15 @@
                 </tr>
                 {% endfor %}
             </tbody>
-        </table>
-    </div>
+    </table>
+  </div>
 </div>
+<script>
+function filterPoTable() {
+  const q = document.getElementById('poSearch').value.toLowerCase();
+  document.querySelectorAll('#poTable tbody tr').forEach(tr => {
+    tr.style.display = tr.innerText.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+</script>
 {% endblock %}

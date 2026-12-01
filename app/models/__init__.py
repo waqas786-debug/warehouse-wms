@@ -1,4 +1,4 @@
-﻿from app.models.auth import Role, Permission, RolePermission, User, StaffProfile, UserActivityLog
+from app.models.auth import Role, Permission, RolePermission, User, StaffProfile, UserActivityLog
 from app.models.facility import Warehouse, Zone, Aisle, Rack, Shelf, StorageBin
 from app.models.catalog import ProductCategory, Supplier, UnitOfMeasure, Product, ProductVariant, SupplierProduct
 from app.models.inbound import PurchaseOrder, PurchaseOrderItem, GoodsReceivedNote, GRNItem, QualityInspection, PutawayTask, PutawayItem

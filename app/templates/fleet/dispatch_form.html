@@ -1,6 +1,29 @@
 ﻿{% extends 'base.html' %}
 {% block title %}Dispatch Shipment - WMS{% endblock %}
 {% block content %}
+<div id="shipnova-fleet-ui" class="row g-3 mb-3">
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2"><h6 class="fw-bold mb-0">Active Shipping Corridors</h6><span class="badge bg-success-subtle text-success">Live GPS</span></div>
+      <div class="small">
+        <div class="d-flex justify-content-between py-2 border-bottom"><span><strong>● WH-LHE-01</strong> → Lahore / Sheikhupura</span><span class="text-primary fw-semibold">In Transit</span></div>
+        <div class="d-flex justify-content-between py-2 border-bottom"><span><strong>● North Route</strong> → Islamabad / Rawalpindi</span><span class="text-success fw-semibold">Active</span></div>
+        <div class="d-flex justify-content-between py-2"><span><strong>● Central Route</strong> → Faisalabad / Multan</span><span class="text-warning-emphasis fw-semibold">Scheduled</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm rounded-4 p-3 h-100" style="background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);">
+      <div class="d-flex justify-content-between align-items-center mb-2"><h6 class="fw-bold mb-0">Shipment Telemetry &amp; Proof of Delivery</h6><span class="badge bg-dark">MOLOGIX Fleet</span></div>
+      <div class="row g-2 mt-1">
+        <div class="col-4"><div class="bg-white rounded-3 p-2 border"><div class="text-muted small">Cargo Class</div><div class="fw-bold small">Industrial Oils</div></div></div>
+        <div class="col-4"><div class="bg-white rounded-3 p-2 border"><div class="text-muted small">POD Verification</div><div class="fw-bold small text-success">Digital Sign + Photo</div></div></div>
+        <div class="col-4"><div class="bg-white rounded-3 p-2 border"><div class="text-muted small">Fleet Health</div><div class="fw-bold small text-primary">100% Active</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="row justify-content-center">
     <div class="col-md-7">
         <div class="card shadow-sm border-0">

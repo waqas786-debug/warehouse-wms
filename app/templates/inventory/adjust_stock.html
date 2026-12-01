@@ -1,6 +1,12 @@
 ﻿{% extends 'base.html' %}
 {% block title %}Adjust Bin Stock - WMS{% endblock %}
 {% block content %}
+<div id="adjust-kpi-strip" class="row g-3 mb-3">
+  <div class="col-md-4"><div class="card border-0 shadow-sm rounded-4 p-3"><div class="text-muted small fw-semibold">Audit Compliance</div><h5 class="fw-bold text-primary mb-0">Mandatory Reason Codes</h5></div></div>
+  <div class="col-md-4"><div class="card border-0 shadow-sm rounded-4 p-3"><div class="text-muted small fw-semibold">Bin &amp; Zone Tracking</div><h5 class="fw-bold text-success mb-0">WH-LHE-01 (4 Zones)</h5></div></div>
+  <div class="col-md-4"><div class="card border-0 shadow-sm rounded-4 p-3"><div class="text-muted small fw-semibold">Access Security</div><h5 class="fw-bold text-danger mb-0">Administrator Locked</h5></div></div>
+</div>
+
 
 <div class="wms-card p-3 mb-4 no-print">
     <form action="{{ url_for('enterprise.import_csv') }}" method="POST" enctype="multipart/form-data" class="row g-2 align-items-center">

@@ -1,4 +1,4 @@
-﻿from functools import wraps
+from functools import wraps
 from flask import Blueprint, render_template, redirect, url_for, flash, session
 from sqlalchemy import func
 from app.extensions import db

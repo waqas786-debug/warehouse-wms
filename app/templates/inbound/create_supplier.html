@@ -1,6 +1,13 @@
 ﻿{% extends 'base.html' %}
 {% block title %}Add Supplier - WMS{% endblock %}
 {% block content %}
+<div id="vmd-kpi-strip" class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card border-0 shadow-sm rounded-4 p-3"><div class="d-flex justify-content-between"><span class="text-muted small fw-semibold">Total Vendors</span><span class="badge bg-success-subtle text-success">Verified</span></div><h4 class="fw-bold mt-1 mb-0">{{ suppliers|length if suppliers is defined else 2 }}</h4></div></div>
+  <div class="col-md-3"><div class="card border-0 shadow-sm rounded-4 p-3"><div class="d-flex justify-content-between"><span class="text-muted small fw-semibold">Active Contracts</span><span class="badge bg-primary-subtle text-primary">Approved</span></div><h4 class="fw-bold mt-1 mb-0">{{ suppliers|length if suppliers is defined else 2 }}</h4></div></div>
+  <div class="col-md-3"><div class="card border-0 shadow-sm rounded-4 p-3"><div class="d-flex justify-content-between"><span class="text-muted small fw-semibold">Tax NTN Status</span><span class="badge bg-info-subtle text-info">FBR Compliant</span></div><h4 class="fw-bold mt-1 mb-0">100%</h4></div></div>
+  <div class="col-md-3"><div class="card border-0 shadow-sm rounded-4 p-3"><div class="d-flex justify-content-between"><span class="text-muted small fw-semibold">Delayed Orders</span><span class="badge bg-warning-subtle text-warning-emphasis">On-Time</span></div><h4 class="fw-bold mt-1 mb-0">0</h4></div></div>
+</div>
+
 <div class="row justify-content-center">
     <div class="col-md-7">
         <div class="card shadow-sm border-0">

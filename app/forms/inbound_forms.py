@@ -1,4 +1,4 @@
-﻿from flask_wtf import FlaskForm
+from flask_wtf import FlaskForm
 from wtforms import StringField, IntegerField, SelectField, FloatField, SubmitField
 from wtforms.validators import DataRequired, NumberRange, Email
 

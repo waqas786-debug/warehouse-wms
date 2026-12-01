@@ -65,4 +65,49 @@ def create_app(config_class=DevelopmentConfig):
         response.headers["Pragma"] = "no-cache"
         return response
 
+    from app.routes.users import users_bp
+    flask_app.register_blueprint(users_bp)
+    try:
+        from app.extensions import csrf as _users_csrf
+        _users_csrf.exempt(users_bp)
+    except Exception:
+        pass
+
+    @flask_app.before_request
+    def enforce_subadmin_rbac():
+        from flask import request, session, redirect, flash
+        if session.get("role") == "Sub-Admin":
+            restricted = ["/adjust", "/white-label", "/whitelabel", "/enterprise", "/users"]
+            if any((request.path or "").startswith(r) for r in restricted):
+                flash("Sub-Admin Access Restricted: Contact Administrator.", "warning")
+                return redirect("/")
+
+    @flask_app.before_request
+    def hide_enterprise_route():
+        from flask import request, redirect
+        if (request.path or "").startswith("/enterprise"):
+            return redirect("/")
+
+    try:
+        from app.extensions import csrf as _ops_csrf
+        _ops_csrf.exempt(inbound_bp)
+        _ops_csrf.exempt(outbound_bp)
+        _ops_csrf.exempt(fleet_bp)
+    except Exception:
+        pass
+
+    from app.routes.whitelabel import whitelabel_bp
+    flask_app.register_blueprint(whitelabel_bp)
+    try:
+        from app.extensions import csrf as _wl_csrf2
+        _wl_csrf2.exempt(whitelabel_bp)
+    except Exception:
+        pass
+
+    @flask_app.before_request
+    def block_3d_route():
+        from flask import request, redirect
+        if "3d" in (request.path or "").lower():
+            return redirect("/")
+
     return flask_app

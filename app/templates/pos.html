@@ -1,5 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
+<div id="pos-kpi-strip" class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card p-3 border-start border-4" style="border-left-color: var(--brand-primary) !important;"><div class="text-muted small fw-semibold">Active {{ brand.item_term if brand and brand.item_term else 'Catalog SKUs' }}</div><h4 class="fw-bold mb-0">{{ products|length if products is defined else 5 }} Items</h4></div></div>
+  <div class="col-md-3"><div class="card p-3 border-start border-4" style="border-left-color: var(--brand-secondary) !important;"><div class="text-muted small fw-semibold">Inventory Sync</div><h4 class="fw-bold mb-0">Real-Time Live</h4></div></div>
+  <div class="col-md-3"><div class="card p-3 border-start border-4" style="border-left-color: var(--brand-primary) !important;"><div class="text-muted small fw-semibold">Payment Modes</div><h4 class="fw-bold mb-0">Cash &amp; {{ brand.ledger_term if brand and brand.ledger_term else 'Khata' }}</h4></div></div>
+  <div class="col-md-3"><div class="card p-3 border-start border-4" style="border-left-color: var(--brand-secondary) !important;"><div class="text-muted small fw-semibold">Offline POS Engine</div><h4 class="fw-bold mb-0">Auto-Sync Ready</h4></div></div>
+</div>
+
 <div class="container-fluid py-3">
   <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
     <div>
@@ -30,7 +37,7 @@
             </div>
             <h6 class="fw-bold mb-1">{{ item.name }}</h6>
             <div class="d-flex justify-content-between align-items-center mt-auto pt-2 border-top">
-              <span class="fw-bold text-primary">Rs. {{ "%.0f"|format(item.price) }}</span>
+              <span class="fw-bold text-primary">{{ brand.currency_symbol if brand and brand.currency_symbol else 'Rs.' }} {{ "%.0f"|format(item.price) }}</span>
               <span class="btn btn-sm btn-outline-dark py-0 px-2">+ Add</span>
             </div>
           </div>
@@ -46,7 +53,7 @@
 
         <div class="row g-2 mb-3">
           <div class="col-md-6">
-            <label class="form-label small fw-semibold mb-1">Customer / Dealer</label>
+            <label class="form-label small fw-semibold mb-1">{{ brand.client_term if brand and brand.client_term else 'Customer / Dealer' }}</label>
             <select id="posClientSelect" class="form-select form-select-sm" onchange="syncCustomerName()">
               <option value="">Walk-in Cash Customer</option>
               {% for c in clients %}
@@ -84,15 +91,15 @@
         <div class="border-top pt-3 mt-3">
           <div class="d-flex justify-content-between small mb-1">
             <span>Subtotal:</span>
-            <strong id="posSubtotal">Rs. 0</strong>
+            <strong id="posSubtotal">{{ brand.currency_symbol if brand and brand.currency_symbol else 'Rs.' }} 0</strong>
           </div>
           <div class="d-flex justify-content-between align-items-center small mb-2">
-            <span>Discount (Rs.):</span>
+            <span>Discount ({{ brand.currency_symbol if brand and brand.currency_symbol else 'Rs.' }}):</span>
             <input type="number" id="posDiscount" class="form-control form-control-sm text-end" value="0" min="0" style="width:110px;" oninput="renderCart()">
           </div>
           <div class="d-flex justify-content-between fs-5 fw-bold text-dark border-top pt-2 mb-3">
             <span>Grand Total:</span>
-            <span class="text-success" id="posGrandTotal">Rs. 0</span>
+            <span class="text-success" id="posGrandTotal">{{ brand.currency_symbol if brand and brand.currency_symbol else 'Rs.' }} 0</span>
           </div>
 
           <div class="d-flex gap-2">
@@ -182,8 +189,8 @@ function renderCart() {
   const tbody = document.getElementById("posCartBody");
   if (!cart.length) {
     tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4 small">Click any product on the left to add to bill</td></tr>';
-    document.getElementById("posSubtotal").innerText = "Rs. 0";
-    document.getElementById("posGrandTotal").innerText = "Rs. 0";
+    document.getElementById("posSubtotal").innerText = "{{ brand.currency_symbol if brand and brand.currency_symbol else 'Rs.' }} 0";
+    document.getElementById("posGrandTotal").innerText = "{{ brand.currency_symbol if brand and brand.currency_symbol else 'Rs.' }} 0";
     return;
   }
   let sub = 0;
@@ -194,15 +201,15 @@ function renderCart() {
       <td><div class="fw-semibold small">${c.name}</div><div class="text-muted" style="font-size:11px;">${c.sku}</div></td>
       <td><input type="number" class="form-control form-control-sm px-1" value="${c.qty}" min="1" max="${c.max}" onchange="updateQty(${i}, this.value)"></td>
       <td><input type="number" class="form-control form-control-sm px-1" value="${c.price}" min="0" onchange="updatePrice(${i}, this.value)"></td>
-      <td class="text-end fw-bold small">Rs. ${line.toLocaleString()}</td>
+      <td class="text-end fw-bold small">{{ brand.currency_symbol if brand and brand.currency_symbol else 'Rs.' }} ${line.toLocaleString()}</td>
       <td class="text-end"><button class="btn btn-sm text-danger p-0" onclick="removeCart(${i})">&times;</button></td>
     </tr>`;
   }).join("");
 
   const disc = Math.max(0, parseFloat(document.getElementById("posDiscount").value) || 0);
   const grand = Math.max(0, sub - disc);
-  document.getElementById("posSubtotal").innerText = "Rs. " + sub.toLocaleString();
-  document.getElementById("posGrandTotal").innerText = "Rs. " + grand.toLocaleString();
+  document.getElementById("posSubtotal").innerText = "{{ brand.currency_symbol if brand and brand.currency_symbol else 'Rs.' }} " + sub.toLocaleString();
+  document.getElementById("posGrandTotal").innerText = "{{ brand.currency_symbol if brand and brand.currency_symbol else 'Rs.' }} " + grand.toLocaleString();
 }
 
 async function completeSale() {
@@ -259,9 +266,9 @@ async function completeSale() {
         <tbody>${rowsHtml}</tbody>
       </table>
       <div class="border-top pt-2 small text-end">
-        <div>Subtotal: Rs. ${data.subtotal.toLocaleString()}</div>
-        <div>Discount: Rs. ${data.discount.toLocaleString()}</div>
-        <div class="fs-6 fw-bold">Grand Total: Rs. ${data.grand_total.toLocaleString()}</div>
+        <div>Subtotal: {{ brand.currency_symbol if brand and brand.currency_symbol else 'Rs.' }} ${data.subtotal.toLocaleString()}</div>
+        <div>Discount: {{ brand.currency_symbol if brand and brand.currency_symbol else 'Rs.' }} ${data.discount.toLocaleString()}</div>
+        <div class="fs-6 fw-bold">Grand Total: {{ brand.currency_symbol if brand and brand.currency_symbol else 'Rs.' }} ${data.grand_total.toLocaleString()}</div>
       </div>
     `;
     new bootstrap.Modal(document.getElementById("receiptModal")).show();

@@ -1,4 +1,4 @@
-﻿from app.extensions import db
+from app.extensions import db
 
 class Warehouse(db.Model):
     __tablename__ = 'warehouses'

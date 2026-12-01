@@ -1,4 +1,4 @@
-﻿from datetime import datetime
+from datetime import datetime
 from functools import wraps
 from flask import Blueprint, render_template, redirect, url_for, flash, session
 from app.extensions import db

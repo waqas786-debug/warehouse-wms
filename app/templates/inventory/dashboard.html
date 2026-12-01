@@ -11,24 +11,24 @@
             <div class="row border-bottom pb-3 mb-3">
                 <div class="col-6 border-end">
                     <div class="small text-muted mb-1"><span class="text-danger me-1">&bull;</span> Total Catalog SKUs</div>
-                    <div class="d-flex align-items-baseline gap-2"><span class="fs-2 fw-bold">{{ total_products }}</span><span class="text-muted small">Active Oil Items</span></div>
+                    <div class="d-flex align-items-baseline gap-2"><span class="fs-2 fw-bold">{{ total_products }}</span><span class="text-muted small">Active {{ brand.unit_label if brand and brand.unit_label else 'Catalog' }} Items</span></div>
                 </div>
                 <div class="col-6 ps-4">
                     <div class="small text-muted mb-1"><span class="text-success me-1">&bull;</span> Active Facilities</div>
-                    <div class="d-flex align-items-baseline gap-2"><span class="fs-2 fw-bold">{{ total_warehouses }}</span><span class="text-muted small">Warehouses</span></div>
+                    <div class="d-flex align-items-baseline gap-2"><span class="fs-2 fw-bold">{{ total_warehouses }}</span><span class="text-muted small">{{ brand.facility_term if brand and brand.facility_term else 'Warehouses' }}</span></div>
                 </div>
             </div>
             <div class="row g-3">
                 <div class="col-3"><div class="p-3 rounded-3 border bg-white"><div class="small text-muted mb-1"><span class="text-success me-1">&bull;</span> In Stock</div><div class="fs-4 fw-bold">{{ in_stock_count }}</div></div></div>
                 <div class="col-3"><div class="p-3 rounded-3 border bg-white"><div class="small text-muted mb-1"><span class="text-warning me-1">&bull;</span> Low Stock</div><div class="fs-4 fw-bold text-warning">{{ low_stock_count }}</div></div></div>
                 <div class="col-3"><div class="p-3 rounded-3 border bg-white"><div class="small text-muted mb-1"><span class="text-primary me-1">&bull;</span> Audit Logs</div><div class="fs-4 fw-bold">{{ audit_count }}</div></div></div>
-                <div class="col-3"><div class="p-3 rounded-3 border bg-white"><div class="small text-muted mb-1"><span class="text-danger me-1">&bull;</span> Zones</div><div class="fs-4 fw-bold">{{ zones_count }}</div></div></div>
+                <div class="col-3"><div class="p-3 rounded-3 border bg-white"><div class="small text-muted mb-1"><span class="text-danger me-1">&bull;</span> {{ brand.zone_term if brand and brand.zone_term else 'Zones' }}</div><div class="fs-4 fw-bold">{{ zones_count }}</div></div></div>
             </div>
         </div>
     </div>
     <div class="col-lg-5">
         <div class="wms-card p-4 h-100">
-            <div class="d-flex justify-content-between align-items-center mb-3"><h6 class="fw-bold mb-0">Warehouse Stock Distribution</h6><span class="small text-muted">{{ total_oil_units }} Total Units</span></div>
+            <div class="d-flex justify-content-between align-items-center mb-3"><h6 class="fw-bold mb-0">Warehouse Stock Distribution</h6><span class="small text-muted">{{ total_oil_units }} Total {{ brand.unit_label if brand and brand.unit_label else 'Units' }}</span></div>
             <div class="row align-items-center">
                 <div class="col-5 text-center">
                     <svg viewBox="0 0 100 100" style="width:125px;height:125px;">
@@ -53,7 +53,7 @@
 <div class="row g-4">
     <div class="col-lg-6">
         <div class="wms-card p-4 h-100">
-            <div class="mb-3"><h6 class="fw-bold mb-0">Throughput &amp; Dispatch Volume</h6><small class="text-muted">Live Stock Movement &amp; Weekly Inventory Trend ({{ total_oil_units }} Units Active)</small></div>
+            <div class="mb-3"><h6 class="fw-bold mb-0">Throughput &amp; Dispatch Volume</h6><small class="text-muted">Live Stock Movement &amp; Weekly Inventory Trend ({{ total_oil_units }} {{ brand.unit_label if brand and brand.unit_label else 'Units' }} Active)</small></div>
             <svg viewBox="0 0 570 195" class="w-100" style="height:210px;">
                 <defs><linearGradient id="oilTrendGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e85d3f" stop-opacity="0.28"/><stop offset="100%" stop-color="#e85d3f" stop-opacity="0.0"/></linearGradient></defs>
                 <line x1="25" y1="45" x2="545" y2="45" stroke="#f1f5f9" stroke-width="1"/><line x1="25" y1="90" x2="545" y2="90" stroke="#f1f5f9" stroke-width="1"/><line x1="25" y1="135" x2="545" y2="135" stroke="#f1f5f9" stroke-width="1"/>

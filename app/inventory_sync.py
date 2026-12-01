@@ -1,63 +1,119 @@
-import app.models as models
-from app.extensions import db
+import sqlite3, os, datetime
 
-QTY_COLS = ("quantity_on_hand", "stock_quantity", "quantity", "stock", "available_qty", "current_stock", "qty")
-REL_NAMES = ("inventories", "inventory", "stocks", "stock_items", "inventory_items", "balances")
+def get_db_path():
+    for root, _, files in os.walk("."):
+        for f in files:
+            if f.endswith(".db") or f.endswith(".sqlite3"):
+                return os.path.join(root, f)
+    return os.path.join("instance", "wms.db")
 
-def get_live_stock(prod):
-    """Return (total_live_qty, backing_targets_list) from the true inventory records."""
-    # Check relationship on Product first
-    for rel in REL_NAMES:
-        if hasattr(prod, rel):
-            obj = getattr(prod, rel)
-            if obj is not None:
-                rows = obj if isinstance(obj, (list, tuple)) else [obj]
-                targets = []
-                total = 0
-                for r in rows:
-                    for qcol in QTY_COLS:
-                        if hasattr(r, qcol):
-                            v = int(getattr(r, qcol) or 0)
-                            total += v
-                            targets.append((r, qcol))
-                            break
-                if targets:
-                    return total, targets
+def get_total_product_stock(product_id):
+    """Returns exact live stock across all warehouse bins for a product."""
+    dbp = get_db_path()
+    if not os.path.exists(dbp):
+        return 0
+    con = sqlite3.connect(dbp)
+    cur = con.cursor()
+    total = 0
+    for t in [r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]:
+        cols = [c[1] for c in cur.execute(f"PRAGMA table_info({t})").fetchall()]
+        if "product_id" in cols and "quantity" in cols and "stock" in t.lower():
+            row = cur.execute(f"SELECT COALESCE(SUM(quantity), 0) FROM {t} WHERE product_id = ?", (product_id,)).fetchone()
+            total = int(row[0] or 0)
+            break
+    con.close()
+    return total
 
-    # Check separate Inventory/Stock tables by product_id
-    for mname in dir(models):
-        cls = getattr(models, mname)
-        if hasattr(cls, "__table__") and cls is not models.Product:
-            cols = {c.name for c in cls.__table__.columns}
-            if "product_id" in cols:
-                for qcol in QTY_COLS:
-                    if qcol in cols:
-                        rows = cls.query.filter_by(product_id=prod.id).all()
-                        total = sum(int(getattr(r, qcol) or 0) for r in rows)
-                        targets = [(r, qcol) for r in rows]
-                        if targets:
-                            return total, targets
+def deduct_stock_across_bins(product_id, qty_needed):
+    """Deducts stock across multiple bins cleanly if total live inventory >= qty_needed."""
+    qty_needed = int(qty_needed)
+    if qty_needed <= 0:
+        return True, "Zero quantity"
+    dbp = get_db_path()
+    con = sqlite3.connect(dbp)
+    cur = con.cursor()
+    stock_table = None
+    for t in [r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]:
+        cols = [c[1] for c in cur.execute(f"PRAGMA table_info({t})").fetchall()]
+        if "product_id" in cols and "quantity" in cols and "stock" in t.lower():
+            stock_table = t
+            break
+    if not stock_table:
+        con.close()
+        return False, "Stock table not found"
 
-    # Fallback to direct column on Product
-    for qcol in QTY_COLS:
-        if hasattr(prod, qcol):
-            val = getattr(prod, qcol)
-            if val is not None:
-                return int(val), [(prod, qcol)]
+    rows = cur.execute(f"SELECT id, quantity FROM {stock_table} WHERE product_id = ? AND quantity > 0 ORDER BY quantity DESC", (product_id,)).fetchall()
+    total_avail = sum(int(r[1]) for r in rows)
+    if total_avail < qty_needed:
+        con.close()
+        return False, f"Insufficient total stock! Required: {qty_needed}, Available across all bins: {total_avail}"
 
-    return 0, []
+    rem = qty_needed
+    for row_id, avail in rows:
+        if rem <= 0:
+            break
+        take = min(int(avail), rem)
+        cur.execute(f"UPDATE {stock_table} SET quantity = quantity - ? WHERE id = ?", (take, row_id))
+        rem -= take
 
-def sync_product_cached_fields():
-    """Keep any direct quantity column on Product synced with total Inventory table rows."""
-    products = models.Product.query.all()
-    report = []
-    for p in products:
-        live_qty, targets = get_live_stock(p)
-        for qcol in QTY_COLS:
-            if hasattr(p, qcol):
-                # Only update if targets came from a child Inventory table
-                if targets and targets[0][0] is not p:
-                    setattr(p, qcol, live_qty)
-        report.append((getattr(p, "sku", p.id), getattr(p, "name", ""), live_qty))
-    db.session.commit()
-    return report
+    con.commit()
+    con.close()
+    return True, f"Deducted {qty_needed} units across bins"
+
+def credit_stock_to_primary_bin(product_id, qty_add):
+    """Credits inbound GRN / stock return directly to the product's active warehouse bin."""
+    qty_add = int(qty_add)
+    if qty_add <= 0:
+        return True
+    dbp = get_db_path()
+    con = sqlite3.connect(dbp)
+    cur = con.cursor()
+    stock_table = None
+    for t in [r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]:
+        cols = [c[1] for c in cur.execute(f"PRAGMA table_info({t})").fetchall()]
+        if "product_id" in cols and "quantity" in cols and "stock" in t.lower():
+            stock_table = t
+            break
+    if stock_table:
+        row = cur.execute(f"SELECT id FROM {stock_table} WHERE product_id = ? ORDER BY quantity DESC LIMIT 1", (product_id,)).fetchone()
+        if row:
+            cur.execute(f"UPDATE {stock_table} SET quantity = quantity + ? WHERE id = ?", (qty_add, row[0]))
+        else:
+            cols = [c[1] for c in cur.execute(f"PRAGMA table_info({stock_table})").fetchall()]
+            if "bin_id" in cols:
+                b = cur.execute("SELECT id FROM bins LIMIT 1").fetchone()
+                bid = b[0] if b else 1
+                cur.execute(f"INSERT INTO {stock_table} (product_id, bin_id, quantity) VALUES (?, ?, ?)", (product_id, bid, qty_add))
+            else:
+                cur.execute(f"INSERT INTO {stock_table} (product_id, quantity) VALUES (?, ?)", (product_id, qty_add))
+        con.commit()
+    con.close()
+    return True
+
+
+def get_live_stock(product_id=None):
+    import sqlite3, os
+    for root, _, files in os.walk("."):
+        for f in files:
+            if f.endswith(".db") or f.endswith(".sqlite3"):
+                con = sqlite3.connect(os.path.join(root, f))
+                con.row_factory = sqlite3.Row
+                cur = con.cursor()
+                tables = {r[0].lower(): r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+                pt = tables.get("product") or tables.get("products")
+                st = tables.get("stock") or tables.get("inventory") or tables.get("bin_stock")
+                if pt and st:
+                    rows = [dict(r) for r in cur.execute(f"""
+                        SELECT p.id, p.name, COALESCE(SUM(s.quantity), 0) AS quantity
+                        FROM {pt} p LEFT JOIN {st} s ON s.product_id = p.id
+                        GROUP BY p.id
+                    """).fetchall()]
+                    con.close()
+                    if product_id is not None:
+                        for r in rows:
+                            if r["id"] == product_id:
+                                return int(r["quantity"] or 0)
+                        return 0
+                    return rows
+                con.close()
+    return 0 if product_id is not None else []

@@ -1,5 +1,10 @@
 {% extends "base.html" %}
 {% block content %}
+<div id="khata-pro-banner" class="card p-3 mb-3 d-flex flex-row justify-content-between align-items-center" style="border-left: 4px solid var(--brand-primary) !important;">
+  <div class="small fw-semibold text-dark">⚡ Automated Double-Entry {{ brand.ledger_term if brand and brand.ledger_term else 'Khata' }}: All POS Credit bills &amp; {{ brand.supplier_term if brand and brand.supplier_term else 'Supplier' }} GRNs reconcile in real time.</div>
+  <span class="badge px-3 py-2 text-white" style="background: var(--brand-primary);">Live Reconciled</span>
+</div>
+
 <div class="container-fluid py-3">
   <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
     <div>
@@ -18,13 +23,13 @@
     <div class="col-md-6">
       <div class="card p-3">
         <div class="small text-muted fw-semibold">Total Market Receivable (Customer Udhaar)</div>
-        <h3 class="fw-bold text-danger mb-0 mt-1">Rs. {{ "{:,.0f}".format(total_receivable) }}</h3>
+        <h3 class="fw-bold text-danger mb-0 mt-1">{{ brand.currency_symbol if brand and brand.currency_symbol else 'Rs.' }} {{ "{:,.0f}".format(total_receivable) }}</h3>
       </div>
     </div>
     <div class="col-md-6">
       <div class="card p-3">
         <div class="small text-muted fw-semibold">Total Supplier Payable (Dena Hai)</div>
-        <h3 class="fw-bold text-primary mb-0 mt-1">Rs. {{ "{:,.0f}".format(total_payable) }}</h3>
+        <h3 class="fw-bold text-primary mb-0 mt-1">{{ brand.currency_symbol if brand and brand.currency_symbol else 'Rs.' }} {{ "{:,.0f}".format(total_payable) }}</h3>
       </div>
     </div>
   </div>
@@ -63,10 +68,10 @@
               <tr>
                 <td class="fw-bold">{{ c.name }}</td>
                 <td class="text-muted small">{{ c.phone }}</td>
-                <td class="text-end">Rs. {{ "{:,.0f}".format(c.debit) }}</td>
-                <td class="text-end text-success">Rs. {{ "{:,.0f}".format(c.credit) }}</td>
+                <td class="text-end">{{ brand.currency_symbol if brand and brand.currency_symbol else 'Rs.' }} {{ "{:,.0f}".format(c.debit) }}</td>
+                <td class="text-end text-success">{{ brand.currency_symbol if brand and brand.currency_symbol else 'Rs.' }} {{ "{:,.0f}".format(c.credit) }}</td>
                 <td class="text-end fw-bold {% if c.balance > 0 %}text-danger{% else %}text-success{% endif %}">
-                  Rs. {{ "{:,.0f}".format(c.balance) }}
+                  {{ brand.currency_symbol if brand and brand.currency_symbol else 'Rs.' }} {{ "{:,.0f}".format(c.balance) }}
                 </td>
                 <td class="text-end">
                   <button class="btn btn-sm btn-success py-0 px-2" onclick="openLedgerModal('CUSTOMER', 'CREDIT', {{ c.id }}, '{{ c.name }}')">Receive Cash</button>
@@ -102,9 +107,9 @@
               <tr>
                 <td class="fw-bold">{{ s.name }}</td>
                 <td class="text-muted small">{{ s.phone }}</td>
-                <td class="text-end">Rs. {{ "{:,.0f}".format(s.credit) }}</td>
-                <td class="text-end text-success">Rs. {{ "{:,.0f}".format(s.debit) }}</td>
-                <td class="text-end fw-bold text-primary">Rs. {{ "{:,.0f}".format(s.balance) }}</td>
+                <td class="text-end">{{ brand.currency_symbol if brand and brand.currency_symbol else 'Rs.' }} {{ "{:,.0f}".format(s.credit) }}</td>
+                <td class="text-end text-success">{{ brand.currency_symbol if brand and brand.currency_symbol else 'Rs.' }} {{ "{:,.0f}".format(s.debit) }}</td>
+                <td class="text-end fw-bold text-primary">{{ brand.currency_symbol if brand and brand.currency_symbol else 'Rs.' }} {{ "{:,.0f}".format(s.balance) }}</td>
                 <td class="text-end">
                   <button class="btn btn-sm btn-warning text-dark py-0 px-2" onclick="openLedgerModal('SUPPLIER', 'DEBIT', {{ s.id }}, '{{ s.name }}')">Pay Supplier</button>
                   <button class="btn btn-sm btn-outline-dark py-0 px-2" onclick="openLedgerModal('SUPPLIER', 'CREDIT', {{ s.id }}, '{{ s.name }}')">+ Purchase Bill</button>
@@ -150,7 +155,7 @@
                 </td>
                 <td class="small">{{ e.payment_mode }} {{ e.reference }}</td>
                 <td class="small text-muted">{{ e.description }}</td>
-                <td class="text-end fw-bold">Rs. {{ "{:,.0f}".format(e.amount) }}</td>
+                <td class="text-end fw-bold">{{ brand.currency_symbol if brand and brand.currency_symbol else 'Rs.' }} {{ "{:,.0f}".format(e.amount) }}</td>
               </tr>
               {% else %}
               <tr><td colspan="7" class="text-center text-muted py-4">No khata transactions recorded yet.</td></tr>
@@ -180,7 +185,7 @@
         </div>
         <div class="row g-2 mb-2">
           <div class="col-6">
-            <label class="form-label small fw-semibold">Amount (Rs.)</label>
+            <label class="form-label small fw-semibold">Amount ({{ brand.currency_symbol if brand and brand.currency_symbol else 'Rs.' }})</label>
             <input type="number" id="mAmount" class="form-control" min="1" placeholder="e.g. 25000">
           </div>
           <div class="col-6">
@@ -231,7 +236,7 @@ function openLedgerModal(pType, eType, preId=null, preName="") {
 
   const list = pType === "CUSTOMER" ? CUSTOMERS : SUPPLIERS;
   const sel = document.getElementById("mPartySelect");
-  sel.innerHTML = list.map(x => `<option value="${x.id}" data-name="${x.name}" ${preId == x.id ? 'selected' : ''}>${x.name} (Bal: Rs. ${Math.round(x.balance).toLocaleString()})</option>`).join("");
+  sel.innerHTML = list.map(x => `<option value="${x.id}" data-name="${x.name}" ${preId == x.id ? 'selected' : ''}>${x.name} (Bal: {{ brand.currency_symbol if brand and brand.currency_symbol else 'Rs.' }} ${Math.round(x.balance).toLocaleString()})</option>`).join("");
 
   new bootstrap.Modal(document.getElementById("ledgerModal")).show();
 }

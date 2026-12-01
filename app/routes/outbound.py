@@ -1,4 +1,5 @@
-﻿from datetime import datetime
+from app.inventory_sync import deduct_stock_across_bins as _multi_bin_deduct
+from datetime import datetime
 from functools import wraps
 from flask import Blueprint, render_template, redirect, url_for, flash, session, request
 from app.extensions import db
