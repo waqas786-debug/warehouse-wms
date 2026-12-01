@@ -110,4 +110,7 @@ def create_app(config_class=DevelopmentConfig):
         if "3d" in (request.path or "").lower():
             return redirect("/")
 
+    from app.security_hardening import init_security
+    init_security(flask_app)
+
     return flask_app
