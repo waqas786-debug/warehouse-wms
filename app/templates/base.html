@@ -68,41 +68,69 @@ body {
 
 
 
+
 <style id="mologix-3d-theme">
 :root {
-  --brand-primary: {{ brand.primary_color if brand and brand.primary_color else '#ea580c' }};
+  --brand-primary: {{ brand.primary_color if brand and brand.primary_color else '#14b8a6' }};
   --brand-secondary: {{ brand.secondary_color if brand and brand.secondary_color else '#0f172a' }};
-  --brand-soft: color-mix(in srgb, var(--brand-primary) 9%, #ffffff);
-  --brand-border: color-mix(in srgb, var(--brand-primary) 26%, #e2e8f0);
+  --glass-bg: rgba(255, 255, 255, 0.88);
+  --glass-border: rgba(255, 255, 255, 0.65);
+  --app-bg: radial-gradient(circle at 12% 10%, #e0f2fe 0%, #f1f5f9 45%, #e2e8f0 100%);
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --sidebar-bg: rgba(255, 255, 255, 0.92);
 }
 
-/* Professional SaaS Viewport Proportions & Typography */
+html.dark-glass {
+  --glass-bg: rgba(15, 29, 44, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --app-bg: radial-gradient(circle at 15% 15%, #0f3d4c 0%, #0b192c 52%, #07111e 100%);
+  --text-main: #f1f5f9;
+  --text-muted: #94a3b8;
+  --sidebar-bg: rgba(10, 22, 36, 0.86);
+}
+
 html, body {
   font-size: 14.5px;
-  background: #f4f6f9 !important;
-  color: #0f172a;
+  background: var(--app-bg) !important;
+  background-attachment: fixed !important;
+  color: var(--text-main) !important;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Balanced Main Content Width & Length (Prevents ultrawide stretching) */
-main, .main-content, .content-wrapper {
-  display: flex !important;
-  flex-direction: column !important;
-  min-height: 100vh !important;
-  padding: 0 !important;
+/* Fixed Glass Sidebar */
+aside, .sidebar {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  bottom: 0 !important;
+  width: 245px !important;
+  min-width: 245px !important;
+  height: 100vh !important;
+  overflow-y: auto !important;
+  background: var(--sidebar-bg) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border-right: 1px solid var(--glass-border) !important;
+  box-shadow: 8px 0 30px -12px rgba(2, 6, 23, 0.22) !important;
+  z-index: 1030 !important;
 }
+
 header, .topbar, .top-navbar, main, .main-content, .content-wrapper {
   margin-left: 245px !important;
   width: calc(100% - 245px) !important;
   max-width: calc(100% - 245px) !important;
   box-sizing: border-box !important;
 }
-body > div:first-of-type {
-  display: block !important;
+
+main, .main-content, .content-wrapper {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 100vh !important;
+  padding: 0 !important;
 }
 
-/* Inner Page Content Centered to Standard Professional SaaS Width (1280px) */
 main > div:not(:first-child),
 .main-content > div:not(:first-child),
 .content-wrapper > div:not(:first-child) {
@@ -113,123 +141,95 @@ main > div:not(:first-child),
   padding: 20px 28px 36px 28px !important;
 }
 
-/* Compact Professional Card & Table Rhythm */
-.card {
-  margin-bottom: 16px;
-}
-
-/* Consistent 3D Layered Cards Across All Modules */
+/* V2 Frosted Glass Cards (Zero Hover Jitter) */
 .card, .table-responsive, .modal-content {
-  background: #ffffff !important;
-  border: 1px solid #e2e8f0 !important;
-  border-bottom: 3px solid color-mix(in srgb, var(--brand-secondary) 14%, #cbd5e1) !important;
-  border-radius: 14px !important;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04), 0 10px 24px -8px rgba(15, 23, 42, 0.08) !important;
-  transition: box-shadow 0.2s ease, border-color 0.2s ease !important;
+  background: var(--glass-bg) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 18px !important;
+  color: var(--text-main) !important;
+  box-shadow:
+    0 4px 12px rgba(2, 6, 23, 0.08),
+    0 16px 36px -12px rgba(2, 6, 23, 0.16) !important;
+  transition: box-shadow 0.22s ease, border-color 0.22s ease !important;
 }
 
 .card:hover {
-  border-color: var(--brand-border) !important;
-  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.06), 0 16px 32px -10px rgba(15, 23, 42, 0.12) !important;
+  border-color: color-mix(in srgb, var(--brand-primary) 45%, var(--glass-border)) !important;
+  box-shadow:
+    0 8px 20px rgba(2, 6, 23, 0.14),
+    0 20px 44px -10px color-mix(in srgb, var(--brand-primary) 22%, transparent) !important;
 }
 
-/* Unified Theme Buttons Across Every Module */
-.btn {
-  border-radius: 9px !important;
-  font-weight: 600 !important;
-  font-size: 0.86rem !important;
-  padding: 0.48rem 1rem !important;
-  transition: filter 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease !important;
+html.dark-glass .text-dark,
+html.dark-glass h1, html.dark-glass h2, html.dark-glass h3, html.dark-glass h4, html.dark-glass h5, html.dark-glass strong, html.dark-glass td {
+  color: #f8fafc !important;
+}
+html.dark-glass .text-muted { color: #94a3b8 !important; }
+html.dark-glass .form-control, html.dark-glass .form-select {
+  background: rgba(15, 23, 42, 0.65) !important;
+  color: #f8fafc !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
 }
 
-.btn-primary, .bg-primary {
-  background: var(--brand-primary) !important;
-  border: 1px solid color-mix(in srgb, var(--brand-primary) 82%, black) !important;
-  border-bottom: 2.5px solid color-mix(in srgb, var(--brand-primary) 68%, black) !important;
-  color: #ffffff !important;
-  box-shadow: 0 3px 10px -2px color-mix(in srgb, var(--brand-primary) 40%, transparent) !important;
-}
-
-.btn-primary:hover {
-  filter: brightness(1.07);
-}
-
-.btn-outline-primary {
-  color: var(--brand-primary) !important;
-  border-color: var(--brand-primary) !important;
-}
-
-.btn-outline-primary:hover {
-  background: var(--brand-primary) !important;
-  color: #ffffff !important;
-}
-
-/* Unified Sidebar & Active States */
-aside, .sidebar, .sidebar {
-  position: fixed !important;
-  top: 0 !important;
-  left: 0 !important;
-  bottom: 0 !important;
-  width: 245px !important;
-  min-width: 245px !important;
-  max-width: 245px !important;
-  height: 100vh !important;
-  overflow-y: auto !important;
-  background: #ffffff !important;
-  border-right: 1px solid #e2e8f0 !important;
-  box-shadow: 4px 0 20px -10px rgba(15, 23, 42, 0.08) !important;
-  z-index: 1030 !important;
-}
-
+/* Smooth Pill Navigation & Tactile Buttons */
 .nav-link {
-  border-radius: 9px !important;
-  padding: 0.52rem 0.85rem !important;
-  font-size: 0.88rem !important;
-  transition: background-color 0.15s ease, color 0.15s ease !important;
+  border-radius: 12px !important;
+  color: var(--text-main) !important;
+  transition: background-color 0.16s ease, color 0.16s ease !important;
 }
 
 .nav-link:hover, .nav-link.active {
-  background: var(--brand-soft) !important;
+  background: color-mix(in srgb, var(--brand-primary) 16%, transparent) !important;
   color: var(--brand-primary) !important;
+  font-weight: 700 !important;
 }
 
 .nav-link.active {
-  font-weight: 700 !important;
   border-left: 3.5px solid var(--brand-primary) !important;
 }
 
-/* Unified Table Styling Across Dashboard, POS, Khata, Inbound, Outbound, Suppliers, Fleet, Inventory */
-thead th {
-  background: var(--brand-secondary) !important;
+.btn {
+  border-radius: 11px !important;
+  font-weight: 600 !important;
+  transition: filter 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+.btn-primary, .bg-primary {
+  background: linear-gradient(135deg, var(--brand-primary), color-mix(in srgb, var(--brand-primary) 75%, #0f172a)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
   color: #ffffff !important;
-  font-size: 0.74rem !important;
+  box-shadow: 0 6px 18px -4px color-mix(in srgb, var(--brand-primary) 55%, transparent) !important;
+}
+
+.btn-primary:hover { filter: brightness(1.08); }
+
+thead th {
+  background: rgba(15, 23, 42, 0.92) !important;
+  color: #ffffff !important;
+  font-size: 0.75rem !important;
   letter-spacing: 0.04em !important;
   text-transform: uppercase !important;
-  padding: 0.75rem 0.9rem !important;
-  border-bottom: 2.5px solid var(--brand-primary) !important;
+  border-bottom: 2px solid var(--brand-primary) !important;
 }
 
-tbody td {
-  padding: 0.72rem 0.9rem !important;
-  font-size: 0.88rem !important;
-}
-
-tbody tr:hover {
-  background-color: color-mix(in srgb, var(--brand-primary) 4%, #ffffff) !important;
-}
-
-.text-primary {
-  color: var(--brand-primary) !important;
-}
-
-.form-control, .form-select {
-  border-radius: 9px !important;
-  font-size: 0.88rem !important;
-}
-
-.form-control:focus, .form-select:focus {
-  border-color: var(--brand-primary) !important;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-primary) 18%, transparent) !important;
+/* Floating Glass Mode Switcher Pill */
+#glass-mode-btn {
+  position: fixed;
+  top: 14px;
+  right: 260px;
+  z-index: 1050;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  color: var(--text-main);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+  cursor: pointer;
 }
 </style>
 </head>
@@ -398,6 +398,29 @@ async function sendAiMsg() {
   }
   box.scrollTop = box.scrollHeight;
 }
+</script>
+<script id="mologix-theme-switcher">
+(function() {
+  if (localStorage.getItem("wms_glass_mode") === "dark") {
+    document.documentElement.classList.add("dark-glass");
+  }
+  document.addEventListener("DOMContentLoaded", function() {
+    const btn = document.createElement("button");
+    btn.id = "glass-mode-btn";
+    const syncLabel = () => {
+      btn.innerHTML = document.documentElement.classList.contains("dark-glass")
+        ? "☀️ Light Glass"
+        : "🌙 Dark Glass V2";
+    };
+    syncLabel();
+    btn.onclick = function() {
+      document.documentElement.classList.toggle("dark-glass");
+      localStorage.setItem("wms_glass_mode", document.documentElement.classList.contains("dark-glass") ? "dark" : "light");
+      syncLabel();
+    };
+    document.body.appendChild(btn);
+  });
+})();
 </script>
 </body>
 
